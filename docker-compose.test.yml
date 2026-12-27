@@ -1,0 +1,74 @@
+# Temporary environment for the Jenkins functional-test stage.
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: test-root-password
+      MYSQL_DATABASE: shop
+      MYSQL_USER: shopuser
+      MYSQL_PASSWORD: test-password
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-ptest-root-password"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  product-service:
+    image: ${DOCKERHUB_USER}/product-service:${IMAGE_TAG}
+    environment: &db
+      DB_HOST: mysql
+      DB_NAME: shop
+      DB_USER: shopuser
+      DB_PASSWORD: test-password
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  order-service:
+    image: ${DOCKERHUB_USER}/order-service:${IMAGE_TAG}
+    environment:
+      <<: *db
+      PRODUCT_SERVICE_URL: http://product-service:5001
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    image: ${DOCKERHUB_USER}/frontend:${IMAGE_TAG}
+    environment:
+      PRODUCT_SERVICE_URL: http://product-service:5001
+      ORDER_SERVICE_URL: http://order-service:5002
+    depends_on: [product-service, order-service]
+
+  selenium:
+    image: selenium/standalone-chrome:latest
+    shm_size: 2gb
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:4444/status | grep -q '\"ready\": true'"]
+      interval: 5s
+      retries: 30
+
+  tests:
+    image: python:3.12-slim
+    profiles: ["test"]
+    user: "${TEST_UID:-1000}:${TEST_GID:-1000}"
+    working_dir: /work
+    volumes:
+      - ./:/work
+    environment:
+      HOME: /tmp
+      APP_URL: http://frontend:5000
+      SELENIUM_URL: http://selenium:4444
+    command: >
+      sh -c "python -m venv /tmp/venv &&
+             /tmp/venv/bin/pip install -q -r functional-tests/requirements.txt &&
+             /tmp/venv/bin/pytest functional-tests -v -p no:cacheprovider
+             --junitxml=reports/functional.xml
+             --html=reports/functional.html --self-contained-html"
+    depends_on:
+      selenium:
+        condition: service_healthy
+      frontend:
+        condition: service_started

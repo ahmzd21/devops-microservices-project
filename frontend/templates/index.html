@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevOps Shop</title>
+  <style>
+    body{font-family:system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 18px;background:#f5f7fa;color:#17202a}
+    h1{margin-bottom:4px}.muted{color:#667085}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+    .card{background:white;border:1px solid #e5e7eb;border-radius:12px;padding:18px}
+    input,select,button{padding:9px;margin-top:8px}button{background:#155eef;color:white;border:0;border-radius:7px;cursor:pointer}
+    .notice{padding:10px;border-radius:8px;background:#e8f1ff;margin:12px 0}.success{background:#dcfce7}.error{background:#fee2e2}
+    li{margin:8px 0}
+  </style>
+</head>
+<body>
+  <h1>DevOps Shop</h1><p class="muted">A demonstration microservices application</p>
+  {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}<div class="notice {{ category }}">{{ message }}</div>{% endfor %}
+  {% endwith %}
+  <h2>Products</h2>
+  <div class="grid">
+    {% for p in products %}
+    <div class="card">
+      <h3>{{ p.name }}</h3>
+      <p>Price: ${{ "%.2f"|format(p.price) }}</p>
+      <p>Available: {{ p.stock }}</p>
+      <form method="post" action="/orders">
+        <input type="hidden" name="product_id" value="{{ p.id }}">
+        <label>Quantity <input type="number" name="quantity" min="1" max="{{ p.stock }}" value="1" required></label><br>
+        <button type="submit">Place order</button>
+      </form>
+    </div>
+    {% else %}<p>No products available.</p>{% endfor %}
+  </div>
+  <h2>Recent orders</h2>
+  <div class="card">
+    <ul>{% for order in orders %}
+      <li>Order #{{ order.id }}: {{ order.quantity }} × {{ order.product_name }} — ${{ "%.2f"|format(order.total) }}</li>
+    {% else %}<li>No orders yet.</li>{% endfor %}</ul>
+  </div>
+  <p class="muted">Version: {{ version }}</p>
+</body>
+</html>

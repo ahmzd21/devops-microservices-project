@@ -1,0 +1,15 @@
+# kube-prometheus-stack settings, trimmed for a single-node Minikube lab
+alertmanager:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    scrapeInterval: 15s
