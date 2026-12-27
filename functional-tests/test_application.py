@@ -10,7 +10,7 @@ def wait_for_text(driver, text):
 
 def test_homepage_lists_products(driver, base_url):
     driver.get(base_url)
-    assert "DevOps Shop" in driver.title
+    assert "Wrong Title" in driver.title
     names = [h.text for h in driver.find_elements(By.CSS_SELECTOR, ".card h3")]
     assert names == ["Mechanical Keyboard", "Wireless Mouse", "USB-C Hub"]
 
